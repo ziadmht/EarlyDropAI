@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EarlyDrop AI - Test API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        input, button, select {
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            padding: 10px 20px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        .success {
+            color: green;
+            font-weight: bold;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+        .risk-0 { color: green; font-weight: bold; }
+        .risk-1 { color: orange; font-weight: bold; }
+        .risk-2 { color: red; font-weight: bold; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background: #4CAF50;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎓 EarlyDrop AI - Test Rapide</h1>
+
+    <!-- Section Login -->
+    <div class="container">
+        <h2>🔑 Connexion</h2>
+        <input type="email" id="email" placeholder="Email" value="admin@emsi.ma">
+        <input type="password" id="password" placeholder="Mot de passe" value="admin123">
+        <button onclick="login()">Se connecter</button>
+        <div id="login-result"></div>
+    </div>
+
+    <!-- Section Token (cachée au début) -->
+    <div class="container" id="token-section" style="display: none;">
+        <h2>🔐 Token JWT</h2>
+        <p id="token-display" style="word-break: break-all;"></p>
+        <p><span class="success" id="role-display"></span></p>
+    </div>
+
+    <!-- Section Étudiants -->
+    <div class="container" id="etudiants-section" style="display: none;">
+        <h2>📋 Liste des étudiants</h2>
+        <button onclick="getEtudiants()">Rafraîchir la liste</button>
+        <div id="etudiants-list"></div>
+    </div>
+
+    <!-- Section Prédiction -->
+    <div class="container" id="prediction-section" style="display: none;">
+        <h2>🔮 Tester une prédiction</h2>
+        
+        <label>ID Étudiant:</label>
+        <input type="number" id="etudiant-id" value="1" min="1"><br>
+
+        <label>Absences:</label>
+        <input type="number" id="absences" value="15"><br>
+        
+        <label>Notes contrôles:</label>
+        <input type="number" step="0.1" id="notes-controles" value="5.5"><br>
+        
+        <label>Notes examens:</label>
+        <input type="number" step="0.1" id="notes-examens" value="4.0"><br>
+        
+        <label>Retards:</label>
+        <input type="number" id="retards" value="10"><br>
+        
+        <label>Participation (1-5):</label>
+        <input type="number" id="participation" value="1" min="1" max="5"><br>
+        
+        <label>Temps étude (h/sem):</label>
+        <input type="number" step="0.1" id="temps-etude" value="2"><br>
+        
+        <label>Semestre:</label>
+        <select id="semestre">
+            <option value="1">Semestre 1</option>
+            <option value="2">Semestre 2</option>
+        </select><br>
+        
+        <label>Module:</label>
+        <input type="text" id="module" value="Mathématiques"><br>
+
+        <button onclick="predict()">Faire une prédiction</button>
+        
+        <div id="prediction-result"></div>
+    </div>
+
+    <!-- Section Historique -->
+    <div class="container" id="historique-section" style="display: none;">
+        <h2>📊 Historique des prédictions</h2>
+        <label>ID Étudiant:</label>
+        <input type="number" id="historique-id" value="1">
+        <button onclick="getHistorique()">Voir l'historique</button>
+        <div id="historique-result"></div>
+    </div>
+
+    <script>
+        let token = '';
+
+        function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            fetch('http://127.0.0.1:8000/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.access_token) {
+                    token = data.access_token;
+                    document.getElementById('token-display').innerText = token.substring(0, 50) + '...';
+                    document.getElementById('role-display').innerText = `Connecté en tant que: ${data.role}`;
+                    document.getElementById('login-result').innerHTML = '<span class="success">✅ Connexion réussie !</span>';
+                    
+                    // Afficher toutes les sections
+                    document.getElementById('token-section').style.display = 'block';
+                    document.getElementById('etudiants-section').style.display = 'block';
+                    document.getElementById('prediction-section').style.display = 'block';
+                    document.getElementById('historique-section').style.display = 'block';
+                    
+                    getEtudiants();
+                } else {
+                    document.getElementById('login-result').innerHTML = '<span class="error">❌ Erreur de connexion</span>';
+                }
+            })
+            .catch(err => {
+                document.getElementById('login-result').innerHTML = '<span class="error">❌ Erreur: ' + err + '</span>';
+            });
+        }
+
+        function getEtudiants() {
+            fetch('http://127.0.0.1:8000/api/etudiants/', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            })
+            .then(res => res.json())
+            .then(data => {
+                let html = '<table><tr><th>ID</th><th>Nom</th><th>Prénom</th><th>Filière</th><th>Promotion</th></tr>';
+                data.forEach(e => {
+                    html += `<tr>
+                        <td>${e.id}</td>
+                        <td>${e.nom}</td>
+                        <td>${e.prenom}</td>
+                        <td>${e.filiere}</td>
+                        <td>${e.promotion}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+                document.getElementById('etudiants-list').innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('etudiants-list').innerHTML = '<span class="error">❌ Erreur: ' + err + '</span>';
+            });
+        }
+
+        function predict() {
+            const etudiantId = document.getElementById('etudiant-id').value;
+            const donnees = {
+                nombre_absences: parseInt(document.getElementById('absences').value),
+                notes_controles: parseFloat(document.getElementById('notes-controles').value),
+                notes_examens: parseFloat(document.getElementById('notes-examens').value),
+                retards: parseInt(document.getElementById('retards').value),
+                participation_cours: parseInt(document.getElementById('participation').value),
+                temps_etude_estime: parseFloat(document.getElementById('temps-etude').value),
+                semestre: parseInt(document.getElementById('semestre').value),
+                module: document.getElementById('module').value
+            };
+
+            const requestBody = {
+                donnees: donnees,
+                etudiant_id: parseInt(etudiantId)
+            };
+
+            fetch('http://127.0.0.1:8000/api/predictions/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify(requestBody)
+            })
+            .then(res => res.json())
+            .then(data => {
+                const riskClass = data.niveau_risque === 0 ? 'risk-0' : (data.niveau_risque === 1 ? 'risk-1' : 'risk-2');
+                const riskLabel = data.niveau_risque === 0 ? 'Stable' : (data.niveau_risque === 1 ? 'Warning' : 'Critical');
+                
+                let html = `<h3 class="${riskClass}">Risque: ${riskLabel}</h3>`;
+                html += `<p><strong>Probabilités:</strong></p>`;
+                html += `<ul>`;
+                html += `<li>Stable: ${(data.probabilite_stable * 100).toFixed(1)}%</li>`;
+                html += `<li>Warning: ${(data.probabilite_warning * 100).toFixed(1)}%</li>`;
+                html += `<li>Critical: ${(data.probabilite_critical * 100).toFixed(1)}%</li>`;
+                html += `</ul>`;
+                
+                if (data.facteurs_importants) {
+                    html += `<p><strong>Facteurs importants:</strong></p>`;
+                    html += `<ul>`;
+                    for (let [key, value] of Object.entries(data.facteurs_importants)) {
+                        html += `<li>${key}: ${(value * 100).toFixed(1)}%</li>`;
+                    }
+                    html += `</ul>`;
+                }
+                
+                document.getElementById('prediction-result').innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('prediction-result').innerHTML = '<span class="error">❌ Erreur: ' + err + '</span>';
+            });
+        }
+
+        function getHistorique() {
+            const etudiantId = document.getElementById('historique-id').value;
+            
+            fetch(`http://127.0.0.1:8000/api/predictions/etudiant/${etudiantId}/historique`, {
+                headers: { 'Authorization': 'Bearer ' + token }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.length === 0) {
+                    document.getElementById('historique-result').innerHTML = '<p>Aucune prédiction dans l\'historique</p>';
+                    return;
+                }
+                
+                let html = '<table><tr><th>Date</th><th>Risque</th><th>Stable</th><th>Warning</th><th>Critical</th></tr>';
+                data.forEach(p => {
+                    const riskClass = p.niveau_risque === 0 ? 'risk-0' : (p.niveau_risque === 1 ? 'risk-1' : 'risk-2');
+                    const riskLabel = p.niveau_risque === 0 ? 'Stable' : (p.niveau_risque === 1 ? 'Warning' : 'Critical');
+                    
+                    html += `<tr>
+                        <td>${new Date(p.date_prediction).toLocaleString()}</td>
+                        <td class="${riskClass}">${riskLabel}</td>
+                        <td>${(p.probabilite_stable * 100).toFixed(1)}%</td>
+                        <td>${(p.probabilite_warning * 100).toFixed(1)}%</td>
+                        <td>${(p.probabilite_critical * 100).toFixed(1)}%</td>
+                    </tr>`;
+                });
+                html += '</table>';
+                document.getElementById('historique-result').innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('historique-result').innerHTML = '<span class="error">❌ Erreur: ' + err + '</span>';
+            });
+        }
+    </script>
+</body>
+</html>
