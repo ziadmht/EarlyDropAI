@@ -80,15 +80,29 @@ async def get_latest_prediction(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_active_user)
 ):
-    """Récupère la dernière prédiction d'un étudiant"""
+    """Récupère la dernière prédiction d'un étudiant avec feedback"""
     prediction = db.query(Prediction).filter(
         Prediction.etudiant_id == etudiant_id
     ).order_by(Prediction.date_prediction.desc()).first()
-    
+
     if not prediction:
         raise HTTPException(404, "Aucune prédiction trouvée pour cet étudiant")
-    
-    # Retourner un dictionnaire avec created_at
+
+    # Générer le feedback si des données académiques sont liées
+    feedback = []
+    if prediction.donnees_academiques:
+        donnees = prediction.donnees_academiques
+        features = {
+            "nombre_absences": donnees.nombre_absences,
+            "notes_controles": donnees.notes_controles,
+            "notes_examens": donnees.notes_examens or 12.0,
+            "retards": donnees.retards,
+            "participation_cours": donnees.participation_cours,
+            "temps_etude_estime": donnees.temps_etude_estime
+        }
+        feedback = prediction_service.generate_feedback(features)
+
+    # Retourner un dictionnaire avec created_at et feedback
     return {
         "id": prediction.id,
         "etudiant_id": prediction.etudiant_id,
@@ -98,8 +112,9 @@ async def get_latest_prediction(
         "probabilite_critical": prediction.probabilite_critical,
         "facteurs_importants": prediction.facteurs_importants,
         "version_modele": prediction.version_modele,
-        "date_prediction": prediction.date_prediction.isoformat() if prediction.date_prediction else datetime.now().isoformat(),
-        "created_at": prediction.created_at.isoformat() if prediction.created_at else datetime.now().isoformat()
+        "date_prediction": prediction.date_prediction,
+        "created_at": prediction.created_at,
+        "feedback_messages": feedback
     }
 
 @router.get("/etudiant/{etudiant_id}/historique", response_model=List[PredictionSchema])
@@ -110,14 +125,27 @@ async def get_prediction_history(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_active_user)
 ):
-    """Récupère l'historique des prédictions d'un étudiant"""
+    """Récupère l'historique des prédictions d'un étudiant avec feedback"""
     predictions = db.query(Prediction).filter(
         Prediction.etudiant_id == etudiant_id
     ).order_by(Prediction.date_prediction.desc()).offset(skip).limit(limit).all()
-    
+
     # Retourner une liste de dictionnaires
     result = []
     for pred in predictions:
+        feedback = []
+        if pred.donnees_academiques:
+            donnees = pred.donnees_academiques
+            features = {
+                "nombre_absences": donnees.nombre_absences,
+                "notes_controles": donnees.notes_controles,
+                "notes_examens": donnees.notes_examens or 12.0,
+                "retards": donnees.retards,
+                "participation_cours": donnees.participation_cours,
+                "temps_etude_estime": donnees.temps_etude_estime
+            }
+            feedback = prediction_service.generate_feedback(features)
+
         result.append({
             "id": pred.id,
             "etudiant_id": pred.etudiant_id,
@@ -127,8 +155,9 @@ async def get_prediction_history(
             "probabilite_critical": pred.probabilite_critical,
             "facteurs_importants": pred.facteurs_importants,
             "version_modele": pred.version_modele,
-            "date_prediction": pred.date_prediction.isoformat() if pred.date_prediction else datetime.now().isoformat(),
-            "created_at": pred.created_at.isoformat() if pred.created_at else datetime.now().isoformat()
+            "date_prediction": pred.date_prediction,
+            "created_at": pred.created_at,
+            "feedback_messages": feedback
         })
-    
+
     return result

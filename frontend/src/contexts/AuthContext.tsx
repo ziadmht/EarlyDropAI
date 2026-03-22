@@ -11,7 +11,7 @@ interface AuthUser {
 interface AuthContextType {
   user: AuthUser | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
   logout: () => void;
   loading: boolean;
 }
@@ -37,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setToken(response.access_token);
       localStorage.setItem("earlydrop_user", JSON.stringify(userData));
       setUser(userData);
+      return userData;
     } finally {
       setLoading(false);
     }

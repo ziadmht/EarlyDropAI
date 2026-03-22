@@ -54,4 +54,23 @@ export const api = {
     request(`/predictions/etudiant/${etudiantId}/latest`),
   getPredictionHistory: (etudiantId: number, skip = 0, limit = 10) =>
     request(`/predictions/etudiant/${etudiantId}/historique?skip=${skip}&limit=${limit}`),
+
+  // Parents
+  getMesEnfants: () => request("/parents/mes-enfants"),
+  lierParentEnfant: (parentId: number, etudiant_id: number) =>
+    request("/parents/lier", {
+      method: "POST",
+      body: JSON.stringify({ parent_id: parentId, etudiant_id }),
+    }),
+
+  // Enseignants
+  getMeTeacher: () => request("/enseignants/me"),
+  getTeacherStudents: () => request("/enseignants/mes-etudiants"),
+  saisirDonnees: (data: any) =>
+    request("/enseignants/saisie-donnees", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  getParentContact: (etudiantId: number) =>
+    request(`/enseignants/etudiant/${etudiantId}/parent-contact`),
 };

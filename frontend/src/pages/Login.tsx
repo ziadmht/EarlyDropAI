@@ -4,20 +4,29 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Activity } from "lucide-react";
 
 export default function Login() {
-  const { login, isAuthenticated, loading } = useAuth();
+  const { login, isAuthenticated, loading, user } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("admin@emsi.ma");
-  const [password, setPassword] = useState("password");
+  const [password, setPassword] = useState("admin123");
   const [error, setError] = useState("");
 
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  const getRedirectPath = (role?: string) => {
+    if (role === "parent") return "/parent-dashboard";
+    if (role === "enseignant") return "/teacher-dashboard";
+    if (role === "etudiant") return "/student-dashboard";
+    return "/dashboard";
+  };
+
+  if (isAuthenticated && user) {
+    return <Navigate to={getRedirectPath(user.role)} replace />;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     try {
-      await login(email, password);
-      navigate("/dashboard");
+      const loggedInUser = await login(email, password);
+      navigate(getRedirectPath(loggedInUser.role));
     } catch (err: any) {
       setError(err.message || "Erreur de connexion");
     }

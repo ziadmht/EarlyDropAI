@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .core.config import settings
 from .db.base import engine, Base
-from .api.endpoints import auth, etudiants, predictions
+from .api.endpoints import auth, etudiants, predictions, parents, enseignants
 
 # Création des tables dans la base de données
 Base.metadata.create_all(bind=engine)
@@ -35,6 +35,8 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/api", tags=["Authentication"])
 app.include_router(etudiants.router, prefix="/api", tags=["Étudiants"])
 app.include_router(predictions.router, prefix="/api", tags=["Prédictions"])
+app.include_router(parents.router, prefix="/api", tags=["Parents"])
+app.include_router(enseignants.router, prefix="/api", tags=["Enseignants"])
 
 @app.get("/")
 async def root():

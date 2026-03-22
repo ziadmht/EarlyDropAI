@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from datetime import timedelta
 from ...db.base import get_db
-from ...db.models import User as DBUser
+from ...db.models import User as DBUser, Etudiant, Parent, Enseignant
 from ...schemas.auth import LoginRequest, LoginResponse
 from ...schemas.user import UserCreate, User as PydanticUser
 from ...core.security import verify_password, create_access_token, get_password_hash
@@ -40,14 +40,42 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
             is_active=1
         )
         
-        print("💾 Sauvegarde en base de données...")
         db.add(db_user)
-        db.commit()
-        print("✅ Commit réussi")
+        db.flush() # Récupère l'ID
         
+        # Création du profil spécifique selon le rôle
+        if user_data.role == "etudiant":
+            print(f"🎓 Création profil Étudiant pour ID {db_user.id}")
+            nouveau_etudiant = Etudiant(
+                user_id=db_user.id,
+                numero_etudiant=f"E{db_user.id:04d}",
+                nom=user_data.full_name.split()[0],
+                prenom=user_data.full_name.split()[-1] if len(user_data.full_name.split()) > 1 else "",
+                filiere="À définir",
+                promotion="À définir"
+            )
+            db.add(nouveau_etudiant)
+        elif user_data.role == "parent":
+            print(f"👨‍👩‍👧 Création profil Parent pour ID {db_user.id}")
+            nouveau_parent = Parent(
+                user_id=db_user.id,
+                nom=user_data.full_name.split()[0],
+                prenom=user_data.full_name.split()[-1] if len(user_data.full_name.split()) > 1 else ""
+            )
+            db.add(nouveau_parent)
+        elif user_data.role == "enseignant":
+            print(f"👨‍🏫 Création profil Enseignant pour ID {db_user.id}")
+            nouveau_enseignant = Enseignant(
+                user_id=db_user.id,
+                nom=user_data.full_name.split()[0],
+                prenom=user_data.full_name.split()[-1] if len(user_data.full_name.split()) > 1 else "",
+                matiere="À définir"
+            )
+            db.add(nouveau_enseignant)
+            
+        db.commit()
         db.refresh(db_user)
-        print("✅ Refresh réussi")
-        print(f"✅ Utilisateur créé avec ID: {db_user.id}")
+        print(f"✅ Utilisateur {user_data.role} créé avec ID: {db_user.id}")
         
         print("🎉 INSCRIPTION RÉUSSIE !")
         print("="*50)

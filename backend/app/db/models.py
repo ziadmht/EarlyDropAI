@@ -1,8 +1,26 @@
 # backend/app/db/models.py
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, JSON
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, JSON, Table
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from .base import Base
+
+# Table de liaison pour la relation Many-to-Many entre Parents et Étudiants
+parent_etudiant = Table(
+    "parent_etudiant",
+    Base.metadata,
+    Column("parent_id", Integer, ForeignKey("parents.id", ondelete="CASCADE"), primary_key=True),
+    Column("etudiant_id", Integer, ForeignKey("etudiants.id", ondelete="CASCADE"), primary_key=True),
+    Column("created_at", DateTime(timezone=True), server_default=func.now())
+)
+
+# Table de liaison pour la relation Many-to-Many entre Enseignants et Étudiants (Liste de classe)
+enseignant_etudiant = Table(
+    "enseignant_etudiant",
+    Base.metadata,
+    Column("enseignant_id", Integer, ForeignKey("enseignants.id", ondelete="CASCADE"), primary_key=True),
+    Column("etudiant_id", Integer, ForeignKey("etudiants.id", ondelete="CASCADE"), primary_key=True),
+    Column("created_at", DateTime(timezone=True), server_default=func.now())
+)
 
 class User(Base):
     __tablename__ = "users"
@@ -11,13 +29,45 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     full_name = Column(String, nullable=False)
-    role = Column(String, nullable=False)  # "admin", "enseignant", "etudiant"
+    role = Column(String, nullable=False)  # "admin", "enseignant", "etudiant", "parent"
     is_active = Column(Integer, default=1)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
     # Relations
     etudiant = relationship("Etudiant", back_populates="user", uselist=False)
+    parent = relationship("Parent", back_populates="user", uselist=False)
+    enseignant = relationship("Enseignant", back_populates="user", uselist=False)
+
+class Enseignant(Base):
+    __tablename__ = "enseignants"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True)
+    nom = Column(String, nullable=True)
+    prenom = Column(String, nullable=True)
+    matiere = Column(String, nullable=True)
+    telephone = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    # Relations
+    user = relationship("User", back_populates="enseignant")
+    etudiants = relationship("Etudiant", secondary=enseignant_etudiant, back_populates="enseignants")
+
+class Parent(Base):
+    __tablename__ = "parents"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True)
+    nom = Column(String, nullable=True)
+    prenom = Column(String, nullable=True)
+    telephone = Column(String, nullable=True)
+    adresse = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    # Relations
+    user = relationship("User", back_populates="parent")
+    enfants = relationship("Etudiant", secondary=parent_etudiant, back_populates="parents")
 
 class Etudiant(Base):
     __tablename__ = "etudiants"
@@ -27,12 +77,14 @@ class Etudiant(Base):
     numero_etudiant = Column(String, unique=True, index=True, nullable=False)
     nom = Column(String, nullable=False)
     prenom = Column(String, nullable=False)
-    filiere = Column(String, nullable=False)  # Ex: "Informatique", "IA"
-    promotion = Column(String, nullable=False)  # Ex: "1AP", "3IIR"
+    filiere = Column(String, nullable=False)
+    promotion = Column(String, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     # Relations
     user = relationship("User", back_populates="etudiant")
+    parents = relationship("Parent", secondary=parent_etudiant, back_populates="enfants")
+    enseignants = relationship("Enseignant", secondary=enseignant_etudiant, back_populates="etudiants")
     donnees_academiques = relationship("DonneesAcademiques", back_populates="etudiant", cascade="all, delete-orphan", order_by="desc(DonneesAcademiques.id)")
     predictions = relationship("Prediction", back_populates="etudiant", cascade="all, delete-orphan", order_by="desc(Prediction.date_prediction)")
 

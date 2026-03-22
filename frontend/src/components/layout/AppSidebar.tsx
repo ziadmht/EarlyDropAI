@@ -3,14 +3,30 @@ import { LayoutDashboard, Users, LogOut, Activity } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/students", label: "Étudiants", icon: Users },
-];
-
 export default function AppSidebar() {
   const { user, logout } = useAuth();
   const location = useLocation();
+
+  const getNavItems = () => {
+    if (user?.role === "admin") {
+      return [
+        { to: "/dashboard", label: "Dashboard Admin", icon: LayoutDashboard },
+        { to: "/students", label: "Liste Étudiants", icon: Users },
+      ];
+    }
+    if (user?.role === "parent") {
+      return [{ to: "/parent-dashboard", label: "Mon Espace Parent", icon: LayoutDashboard }];
+    }
+    if (user?.role === "enseignant") {
+      return [{ to: "/teacher-dashboard", label: "Mes Classes", icon: LayoutDashboard }];
+    }
+    if (user?.role === "etudiant") {
+      return [{ to: "/student-dashboard", label: "Ma Réussite", icon: LayoutDashboard }];
+    }
+    return [];
+  };
+
+  const currentNavItems = getNavItems();
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-sidebar text-sidebar-foreground">
@@ -25,7 +41,7 @@ export default function AppSidebar() {
       </div>
 
       <nav className="mt-4 flex-1 space-y-1 px-3">
-        {navItems.map((item) => {
+        {currentNavItems.map((item) => {
           const isActive = location.pathname.startsWith(item.to);
           return (
             <Link
