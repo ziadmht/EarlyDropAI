@@ -1,7 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import type { StudentWithRisk, RiskLevel } from "@/types";
 import RiskBadge from "./RiskBadge";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Mail, AlertTriangle } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import { toast } from "sonner";
 
 interface Props {
   students: StudentWithRisk[];
@@ -9,6 +13,27 @@ interface Props {
 
 export default function StudentTable({ students }: Props) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
+  const handleAlertParent = async (e: React.MouseEvent, s: StudentWithRisk) => {
+    e.stopPropagation();
+    try {
+      const contact = await api.getParentContact(s.id);
+      if (contact.parents.length === 0) {
+        toast.error("Aucun parent lié à cet étudiant.");
+        return;
+      }
+      
+      const parent = contact.parents[0];
+      const subject = encodeURIComponent(`ALERTE CRITIQUE - Abandon Scolaire - ${s.prenom} ${s.nom}`);
+      const body = encodeURIComponent(`Bonjour,\n\nCeci est un message de l'administration EarlyDrop AI.\n\nNotre système de détection de risque a identifié un niveau de risque CRITIQUE concernant la scolarité de votre enfant ${s.prenom} ${s.nom}.\n\nIndicateurs actuels :\n- Absences : ${s.donnees_academiques?.nombre_absences || 0}h\n- Retards : ${s.donnees_academiques?.retards || 0}\n- Note Contrôles : ${s.donnees_academiques?.notes_controles || 0}/20\n\nNous vous prions de prendre rendez-vous avec l'administration dans les plus brefs délais.\n\nCordialement,\nL'Administration EMSI.`);
+      
+      window.location.href = `mailto:${parent.email}?subject=${subject}&body=${body}`;
+    } catch (err) {
+      toast.error("Impossible de récupérer les contacts parents");
+    }
+  };
 
   return (
     <div className="rounded-lg border border-border bg-card shadow-sm overflow-hidden">
@@ -26,6 +51,7 @@ export default function StudentTable({ students }: Props) {
               <th className="px-5 py-3 text-left text-xs font-medium uppercase text-muted-foreground">Absences</th>
               <th className="px-5 py-3 text-left text-xs font-medium uppercase text-muted-foreground">Note</th>
               <th className="px-5 py-3 text-left text-xs font-medium uppercase text-muted-foreground">Risque</th>
+              {isAdmin && <th className="px-5 py-3 text-left text-xs font-medium uppercase text-muted-foreground">Actions</th>}
               <th className="px-5 py-3" />
             </tr>
           </thead>
@@ -52,6 +78,20 @@ export default function StudentTable({ students }: Props) {
                 <td className="px-5 py-3.5">
                   <RiskBadge level={(s.derniere_prediction?.niveau_risque ?? 0) as RiskLevel} />
                 </td>
+                {isAdmin && (
+                  <td className="px-5 py-3.5">
+                    {s.derniere_prediction?.niveau_risque === 2 && (
+                      <Button 
+                        size="sm" 
+                        variant="destructive" 
+                        className="h-8 gap-2"
+                        onClick={(e) => handleAlertParent(e, s)}
+                      >
+                        <Mail className="h-3 w-3" /> Alerter Parent
+                      </Button>
+                    )}
+                  </td>
+                )}
                 <td className="px-5 py-3.5">
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 </td>

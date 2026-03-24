@@ -35,10 +35,13 @@ export const api = {
     request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   register: (data: any) =>
     request("/auth/register", { method: "POST", body: JSON.stringify(data) }),
+  resetPassword: (userId: number, newPassword: string) =>
+    request("/auth/reset-password", { method: "POST", body: JSON.stringify({ user_id: userId, new_password: newPassword }) }),
   getMe: () => request("/auth/me"),
 
   // Étudiants
-  getEtudiants: () => request("/etudiants/"),
+  getEtudiants: () => request<any[]>("/etudiants/"),
+  getMeStudent: () => request<any>("/etudiants/me"),
   getEtudiant: (id: number) => request(`/etudiants/${id}`),
   createEtudiant: (data: any) =>
     request("/etudiants/", { method: "POST", body: JSON.stringify(data) }),
@@ -47,25 +50,12 @@ export const api = {
   deleteEtudiant: (id: number) =>
     request(`/etudiants/${id}`, { method: "DELETE" }),
 
-  // Prédictions
-  predict: (data: any) =>
-    request("/predictions", { method: "POST", body: JSON.stringify(data) }),
-  getLatestPrediction: (etudiantId: number) =>
-    request(`/predictions/etudiant/${etudiantId}/latest`),
-  getPredictionHistory: (etudiantId: number, skip = 0, limit = 10) =>
-    request(`/predictions/etudiant/${etudiantId}/historique?skip=${skip}&limit=${limit}`),
-
-  // Parents
-  getMesEnfants: () => request("/parents/mes-enfants"),
-  lierParentEnfant: (parentId: number, etudiant_id: number) =>
-    request("/parents/lier", {
-      method: "POST",
-      body: JSON.stringify({ parent_id: parentId, etudiant_id }),
-    }),
-
   // Enseignants
+  getEnseignants: () => request<any[]>("/enseignants/"),
   getMeTeacher: () => request("/enseignants/me"),
   getTeacherStudents: () => request("/enseignants/mes-etudiants"),
+  createEnseignant: (data: any) => request("/enseignants/", { method: "POST", body: JSON.stringify(data) }),
+  deleteEnseignant: (id: number) => request(`/enseignants/${id}`, { method: "DELETE" }),
   saisirDonnees: (data: any) =>
     request("/enseignants/saisie-donnees", {
       method: "POST",
@@ -73,4 +63,29 @@ export const api = {
     }),
   getParentContact: (etudiantId: number) =>
     request(`/enseignants/etudiant/${etudiantId}/parent-contact`),
+
+  // Parents
+  getParents: () => request<any[]>("/parents/"),
+  getMesEnfants: () => request("/parents/mes-enfants"),
+  createParent: (data: any) => request("/parents/", { method: "POST", body: JSON.stringify(data) }),
+  updateParent: (id: number, data: any) => request(`/parents/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteParent: (id: number) => request(`/parents/${id}`, { method: "DELETE" }),
+  lierParentEnfant: (parentId: number, etudiant_id: number) =>
+    request("/parents/lier", {
+      method: "POST",
+      body: JSON.stringify({ parent_id: parentId, etudiant_id }),
+    }),
+
+  // Alertes
+  getAlertes: () => request<any[]>("/alertes/"),
+  sendAlerte: (data: any) => request("/alertes/", { method: "POST", body: JSON.stringify(data) }),
+  markAlerteRead: (id: number) => request(`/alertes/${id}`, { method: "PUT", body: JSON.stringify({ est_lu: true }) }),
+
+  // Prédictions
+  predict: (data: any) =>
+    request("/predictions", { method: "POST", body: JSON.stringify(data) }),
+  getLatestPrediction: (etudiantId: number) =>
+    request(`/predictions/etudiant/${etudiantId}/latest`),
+  getPredictionHistory: (etudiantId: number, skip = 0, limit = 10) =>
+    request(`/predictions/etudiant/${etudiantId}/historique?skip=${skip}&limit=${limit}`),
 };

@@ -11,6 +11,7 @@ export default function AppSidebar() {
     if (user?.role === "admin") {
       return [
         { to: "/dashboard", label: "Dashboard Admin", icon: LayoutDashboard },
+        { to: "/admin-management", label: "Gestion Globale", icon: Activity },
         { to: "/students", label: "Liste Étudiants", icon: Users },
       ];
     }

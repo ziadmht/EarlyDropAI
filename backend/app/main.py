@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .core.config import settings
 from .db.base import engine, Base
-from .api.endpoints import auth, etudiants, predictions, parents, enseignants
+from .api.endpoints import auth, etudiants, predictions, parents, enseignants, alertes
 
 # Création des tables dans la base de données
 Base.metadata.create_all(bind=engine)
@@ -17,15 +17,7 @@ app = FastAPI(
 # Configuration du Middleware CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:8080",
-        "http://127.0.0.1:8080",
-        "http://localhost:8081",
-        "http://127.0.0.1:8081"
-    ],
+    allow_origin_regex="http://.*", # Autorise toutes les origines HTTP (plus flexible pour le dev)
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -37,6 +29,7 @@ app.include_router(etudiants.router, prefix="/api", tags=["Étudiants"])
 app.include_router(predictions.router, prefix="/api", tags=["Prédictions"])
 app.include_router(parents.router, prefix="/api", tags=["Parents"])
 app.include_router(enseignants.router, prefix="/api", tags=["Enseignants"])
+app.include_router(alertes.router, prefix="/api", tags=["Alertes"])
 
 @app.get("/")
 async def root():

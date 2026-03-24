@@ -7,7 +7,7 @@ from ...schemas.auth import LoginRequest, LoginResponse
 from ...schemas.user import UserCreate, User as PydanticUser
 from ...core.security import verify_password, create_access_token, get_password_hash
 from ...core.config import settings
-from ..deps import get_current_active_user
+from ..deps import get_current_active_user, get_current_admin
 
 router = APIRouter(prefix="/auth", tags=["Authentification"])
 
@@ -41,7 +41,7 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
         )
         
         db.add(db_user)
-        db.flush() # Récupère l'ID
+        db.flush()
         
         # Création du profil spécifique selon le rôle
         if user_data.role == "etudiant":
@@ -49,8 +49,8 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
             nouveau_etudiant = Etudiant(
                 user_id=db_user.id,
                 numero_etudiant=f"E{db_user.id:04d}",
-                nom=user_data.full_name.split()[0],
-                prenom=user_data.full_name.split()[-1] if len(user_data.full_name.split()) > 1 else "",
+                prenom=user_data.full_name.split()[0],
+                nom=user_data.full_name.split()[-1] if len(user_data.full_name.split()) > 1 else "",
                 filiere="À définir",
                 promotion="À définir"
             )
@@ -59,16 +59,16 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
             print(f"👨‍👩‍👧 Création profil Parent pour ID {db_user.id}")
             nouveau_parent = Parent(
                 user_id=db_user.id,
-                nom=user_data.full_name.split()[0],
-                prenom=user_data.full_name.split()[-1] if len(user_data.full_name.split()) > 1 else ""
+                prenom=user_data.full_name.split()[0],
+                nom=user_data.full_name.split()[-1] if len(user_data.full_name.split()) > 1 else ""
             )
             db.add(nouveau_parent)
         elif user_data.role == "enseignant":
             print(f"👨‍🏫 Création profil Enseignant pour ID {db_user.id}")
             nouveau_enseignant = Enseignant(
                 user_id=db_user.id,
-                nom=user_data.full_name.split()[0],
-                prenom=user_data.full_name.split()[-1] if len(user_data.full_name.split()) > 1 else "",
+                prenom=user_data.full_name.split()[0],
+                nom=user_data.full_name.split()[-1] if len(user_data.full_name.split()) > 1 else "",
                 matiere="À définir"
             )
             db.add(nouveau_enseignant)
@@ -137,6 +137,21 @@ async def login(login_data: LoginRequest, db: Session = Depends(get_db)):
         print(f"💥 ERREUR INATTENDUE: {str(e)}")
         print("="*50)
         raise HTTPException(500, f"Erreur interne: {str(e)}")
+
+@router.post("/reset-password")
+async def reset_password(
+    data: dict,
+    db: Session = Depends(get_db),
+    admin: DBUser = Depends(get_current_admin)
+):
+    """Permet à l'admin de changer le mot de passe de n'importe quel utilisateur."""
+    user = db.query(DBUser).filter(DBUser.id == data.get("user_id")).first()
+    if not user:
+        raise HTTPException(404, "Utilisateur non trouvé")
+
+    user.hashed_password = get_password_hash(data.get("new_password"))
+    db.commit()
+    return {"message": f"Mot de passe de {user.full_name} mis à jour avec succès"}
 
 @router.get("/me", response_model=PydanticUser)
 async def read_users_me(current_user: DBUser = Depends(get_current_active_user)):

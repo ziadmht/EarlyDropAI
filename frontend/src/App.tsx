@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import ParentDashboard from "./pages/ParentDashboard";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
+import AdminManagement from "./pages/AdminManagement";
 import Students from "./pages/Students";
 import StudentDetail from "./pages/StudentDetail";
 import AppLayout from "./components/layout/AppLayout";
@@ -25,6 +26,7 @@ const App = () => (
           <Route path="/login" element={<Login />} />
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/admin-management" element={<AdminManagement />} />
             <Route path="/parent-dashboard" element={<ParentDashboard />} />
             <Route path="/teacher-dashboard" element={<TeacherDashboard />} />
             <Route path="/student-dashboard" element={<StudentDashboard />} />

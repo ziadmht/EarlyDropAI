@@ -12,6 +12,7 @@ class EtudiantBase(BaseModel):
 class EtudiantCreate(EtudiantBase):
     user_id: Optional[int] = None
     email: Optional[str] = None
+    password: Optional[str] = "password123"
 
 class EtudiantUpdate(BaseModel):
     nom: Optional[str] = None

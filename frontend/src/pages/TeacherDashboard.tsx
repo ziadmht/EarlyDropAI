@@ -15,7 +15,10 @@ import {
   UserPlus, 
   Mail, 
   Phone,
-  Star
+  Star,
+  MessageSquare,
+  Bell,
+  CalendarCheck
 } from "lucide-react";
 import {
   Dialog,
@@ -41,7 +44,12 @@ const TeacherDashboard = () => {
 
   const { data: students, isLoading } = useQuery({
     queryKey: ["teacher-students"],
-    queryKeyFn: () => api.getTeacherStudents(),
+    queryFn: () => api.getTeacherStudents(),
+  });
+
+  const { data: alertes } = useQuery({
+    queryKey: ["my-alertes"],
+    queryFn: () => api.getAlertes(),
   });
 
   const saisieMutation = useMutation({
@@ -54,6 +62,13 @@ const TeacherDashboard = () => {
     onError: (err: any) => {
       toast.error("Erreur: " + err.message);
     },
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: (id: number) => api.markAlerteRead(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-alertes"] });
+    }
   });
 
   const handleSaisie = (e: React.FormEvent) => {
@@ -92,64 +107,141 @@ const TeacherDashboard = () => {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {students?.map((student: Student) => (
-          <Card key={student.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-            <CardHeader className="bg-muted/50 pb-4">
-              <div className="flex justify-between items-start">
-                <div className="space-y-1">
-                  <CardTitle>{student.nom} {student.prenom}</CardTitle>
-                  <CardDescription>{student.numero_etudiant} - {student.promotion}</CardDescription>
-                </div>
-                <div className={`px-2 py-1 rounded text-xs font-bold ${
-                  student.derniere_prediction?.niveau_risque === 2 ? "bg-red-100 text-red-700" :
-                  student.derniere_prediction?.niveau_risque === 1 ? "bg-amber-100 text-amber-700" :
-                  "bg-green-100 text-green-700"
-                }`}>
-                  {student.derniere_prediction?.niveau_risque === 2 ? "CRITICAL" :
-                   student.derniere_prediction?.niveau_risque === 1 ? "WARNING" : "STABLE"}
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground">Absences</span>
-                  <span className="font-semibold">{student.derniere_donnee_academique?.nombre_absences || 0}h</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-muted-foreground">Note moyenne</span>
-                  <span className="font-semibold">{student.derniere_donnee_academique?.notes_controles || 0}/20</span>
-                </div>
-              </div>
+      <div className="grid gap-6 md:grid-cols-12">
+        {/* Colonne gauche : Étudiants */}
+        <div className="md:col-span-8 space-y-6">
+          <div className="grid gap-6 md:grid-cols-2">
+            {students?.map((student: Student) => (
+              <Card key={student.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                <CardHeader className="bg-muted/50 pb-4">
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-1">
+                      <CardTitle className="text-lg">{student.nom} {student.prenom}</CardTitle>
+                      <CardDescription className="text-xs">{student.numero_etudiant} - {student.promotion}</CardDescription>
+                    </div>
+                    <div className={`px-2 py-1 rounded text-[10px] font-bold ${
+                      student.derniere_prediction?.niveau_risque === 2 ? "bg-red-100 text-red-700" :
+                      student.derniere_prediction?.niveau_risque === 1 ? "bg-amber-100 text-amber-700" :
+                      "bg-green-100 text-green-700"
+                    }`}>
+                      {student.derniere_prediction?.niveau_risque === 2 ? "CRITICAL" :
+                       student.derniere_prediction?.niveau_risque === 1 ? "WARNING" : "STABLE"}
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-6 space-y-4">
+                  <div className="grid grid-cols-2 gap-4 text-xs">
+                    <div className="flex flex-col">
+                      <span className="text-muted-foreground">Absences</span>
+                      <span className="font-semibold">{student.derniere_donnee_academique?.nombre_absences || 0}h</span>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-muted-foreground">Note moyenne</span>
+                      <span className="font-semibold">{student.derniere_donnee_academique?.notes_controles || 0}/20</span>
+                    </div>
+                  </div>
 
-              <div className="flex gap-2 pt-2">
-                <Button 
-                  variant="outline" 
-                  className="flex-1 text-xs"
-                  onClick={() => {
-                    setSelectedStudent(student);
-                    setAbsences(student.derniere_donnee_academique?.nombre_absences || 0);
-                    setRetards(student.derniere_donnee_academique?.retards || 0);
-                    setNote(student.derniere_donnee_academique?.notes_controles || 10);
-                    setParticipation(student.derniere_donnee_academique?.participation_cours || 3);
-                    setIsSaisieOpen(true);
-                  }}
-                >
-                  Saisie Notes/Abs
-                </Button>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  className="text-blue-600"
-                  onClick={() => openContact(student.id)}
-                >
-                  <Mail className="h-4 w-4" />
-                </Button>
+                  <div className="flex gap-2 pt-2">
+                    <Button 
+                      variant="outline" 
+                      className="flex-1 text-xs"
+                      onClick={() => {
+                        setSelectedStudent(student);
+                        setAbsences(student.derniere_donnee_academique?.nombre_absences || 0);
+                        setRetards(student.derniere_donnee_academique?.retards || 0);
+                        setNote(student.derniere_donnee_academique?.notes_controles || 10);
+                        setParticipation(student.derniere_donnee_academique?.participation_cours || 3);
+                        setIsSaisieOpen(true);
+                      }}
+                    >
+                      Saisie Académique
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
+                      className="text-blue-600"
+                      onClick={() => openContact(student.id)}
+                    >
+                      <Mail className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Colonne droite : Alertes et Messages */}
+        <div className="md:col-span-4 space-y-6">
+          <Card className="border-primary/20 shadow-lg sticky top-6">
+            <CardHeader className="bg-primary/5">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Bell className="h-5 w-5 text-primary" />
+                Alertes & RDV
+              </CardTitle>
+              <CardDescription>Messages des parents et de l'administration</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+                {alertes?.map((alerte: any) => (
+                  <div 
+                    key={alerte.id} 
+                    className={`p-3 rounded-xl border-l-4 shadow-sm relative transition-all ${
+                      alerte.est_lu ? "bg-muted/30 border-l-muted-foreground" : 
+                      alerte.type_alerte === 'RDV' ? "bg-blue-50 border-l-blue-500" :
+                      alerte.type_alerte === 'CRITICAL' ? "bg-red-50 border-l-red-500" : "bg-card border-l-primary"
+                    }`}
+                  >
+                    {!alerte.est_lu && (
+                      <span className="absolute top-2 right-2 h-2 w-2 bg-primary rounded-full animate-pulse" />
+                    )}
+                    <div className="flex items-center gap-2 mb-1">
+                      {alerte.type_alerte === 'RDV' && <CalendarCheck className="h-3 w-3 text-blue-600" />}
+                      {alerte.type_alerte === 'CRITICAL' && <AlertTriangle className="h-3 w-3 text-red-600" />}
+                      {alerte.type_alerte === 'INFO' && <MessageSquare className="h-3 w-3 text-primary" />}
+                      <span className="text-[10px] font-black uppercase tracking-widest">{alerte.type_alerte}</span>
+                    </div>
+                    <h4 className="font-bold text-sm leading-tight mb-1">{alerte.titre}</h4>
+                    <p className="text-xs text-muted-foreground leading-relaxed mb-2">{alerte.message}</p>
+                    
+                    {alerte.type_alerte === 'RDV' && alerte.expediteur_email && (
+                      <div className="bg-white/50 p-2 rounded-lg mb-2 border border-blue-100">
+                        <p className="text-[10px] font-bold text-blue-800 uppercase mb-1">Contact Parent :</p>
+                        <div className="flex flex-col gap-1">
+                          <a href={`mailto:${alerte.expediteur_email}`} className="text-[10px] flex items-center gap-1 text-primary hover:underline">
+                            <Mail className="h-3 w-3" /> {alerte.expediteur_email}
+                          </a>
+                          {alerte.expediteur_telephone && (
+                            <p className="text-[10px] flex items-center gap-1 text-muted-foreground">
+                              <Phone className="h-3 w-3" /> {alerte.expediteur_telephone}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex justify-between items-center">
+                      <span className="text-[9px] text-muted-foreground font-mono">
+                        {new Date(alerte.created_at).toLocaleDateString()}
+                      </span>
+                      {!alerte.est_lu && (
+                        <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={() => markReadMutation.mutate(alerte.id)}>
+                          Marquer lu
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {(!alertes || alertes.length === 0) && (
+                  <div className="text-center py-10">
+                    <MessageSquare className="h-10 w-10 text-muted/30 mx-auto mb-2" />
+                    <p className="text-xs text-muted-foreground">Aucun message pour le moment.</p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
-        ))}
+        </div>
       </div>
 
       {/* Modal Saisie */}
@@ -230,7 +322,7 @@ const TeacherDashboard = () => {
                     </div>
                     <Button variant="outline" size="sm" asChild>
                       <a href={`mailto:${p.email}?subject=Rendez-vous concernant ${parentContact.etudiant}`}>
-                        Contacter
+                        Email Direct
                       </a>
                     </Button>
                   </div>

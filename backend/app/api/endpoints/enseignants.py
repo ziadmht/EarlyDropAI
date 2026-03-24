@@ -5,10 +5,61 @@ from ...db.base import get_db
 from ...db.models import User as DBUser, Enseignant as DBEnseignant, Etudiant as DBEtudiant, DonneesAcademiques, Prediction
 from ...schemas.enseignant import Enseignant as PydanticEnseignant, SaisieDonneesEnseignant
 from ...schemas.etudiant import Etudiant as PydanticEtudiant
-from ..deps import get_current_enseignant, get_current_active_user
+from ..deps import get_current_enseignant, get_current_active_user, get_current_admin
 from ...services.prediction_service import prediction_service
 
+from ...core.security import get_password_hash
+
 router = APIRouter(prefix="/enseignants", tags=["Enseignants"])
+
+@router.get("/", response_model=List[PydanticEnseignant])
+async def lire_tous_enseignants(
+    db: Session = Depends(get_db),
+    current_user: DBUser = Depends(get_current_active_user)
+):
+    return db.query(DBEnseignant).all()
+
+@router.post("/", status_code=status.HTTP_201_CREATED)
+async def creer_enseignant(
+    data: dict, # email, nom, prenom, matiere, telephone, password
+    db: Session = Depends(get_db),
+    admin: DBUser = Depends(get_current_admin)
+):
+    # Créer le User
+    hashed = get_password_hash(data.get("password", "password123"))
+    db_user = DBUser(
+        email=data["email"],
+        hashed_password=hashed,
+        full_name=f"{data['nom']} {data['prenom']}",
+        role="enseignant"
+    )
+    db.add(db_user)
+    db.flush()
+    
+    # Créer le profil Enseignant
+    db_prof = DBEnseignant(
+        user_id=db_user.id,
+        nom=data["nom"],
+        prenom=data["prenom"],
+        matiere=data["matiere"],
+        telephone=data.get("telephone")
+    )
+    db.add(db_prof)
+    db.commit()
+    return {"message": "Professeur créé avec succès"}
+
+@router.delete("/{id}")
+async def supprimer_enseignant(
+    id: int,
+    db: Session = Depends(get_db),
+    admin: DBUser = Depends(get_current_admin)
+):
+    prof = db.query(DBEnseignant).filter(DBEnseignant.id == id).first()
+    if prof:
+        db.delete(prof.user)
+        db.delete(prof)
+        db.commit()
+    return {"message": "Supprimé"}
 
 @router.get("/me", response_model=PydanticEnseignant)
 async def lire_mon_profil(

@@ -138,6 +138,33 @@ class Prediction(Base):
     etudiant = relationship("Etudiant", back_populates="predictions")
     donnees_academiques = relationship("DonneesAcademiques")
 
+    @property
+    def feedback_messages(self):
+        from ..core.feedback import generate_feedback_messages
+        if not self.donnees_academiques:
+            return ["On croit en toi ! Utilise ces indicateurs pour progresser et sécuriser ton année."]
+        
+        features = {
+            "nombre_absences": self.donnees_academiques.nombre_absences,
+            "notes_controles": self.donnees_academiques.notes_controles,
+            "participation_cours": self.donnees_academiques.participation_cours,
+            "retards": self.donnees_academiques.retards
+        }
+        return generate_feedback_messages(features)
+
+class Alerte(Base):
+    __tablename__ = "alertes"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    expediteur_id = Column(Integer, ForeignKey("users.id"))
+    destinataire_id = Column(Integer, ForeignKey("users.id"))
+    etudiant_id = Column(Integer, ForeignKey("etudiants.id"), nullable=True)
+    titre = Column(String)
+    message = Column(String)
+    type_alerte = Column(String)  # "CRITICAL", "RDV", "INFO"
+    est_lu = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
 class Recommandation(Base):
     __tablename__ = "recommandations"
     
