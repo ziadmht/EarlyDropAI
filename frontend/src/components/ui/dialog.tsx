@@ -59,4 +59,8 @@ const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   <div className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 mt-4", className)} {...props} />
 )
 
-export { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter }
+const DialogTrigger = ({ children, onClick }: { children: React.ReactNode, onClick?: () => void }) => {
+  return <div onClick={onClick} className="cursor-pointer">{children}</div>;
+};
+
+export { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger }

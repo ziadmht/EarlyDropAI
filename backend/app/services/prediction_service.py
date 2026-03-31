@@ -14,7 +14,9 @@ class PredictionService:
             'participation_cours',
             'temps_etude_estime'
         ]
-        self.model_path = Path("ml_model/model_rf.pkl")
+        # Utiliser un chemin absolu pour le modèle
+        base_dir = Path(__file__).parent.parent.parent
+        self.model_path = base_dir / "ml_model" / "model_rf.pkl"
         self.load_model()
     
     def load_model(self):
@@ -45,20 +47,40 @@ class PredictionService:
         # Préparer les données dans l'ordre attendu
         X = np.array([[features[f] for f in self.features_order]])
         
-        # Prédiction
-        niveau = int(self.model.predict(X)[0])
+        # Prédiction brute du modèle
+        raw_niveau = int(self.model.predict(X)[0])
         
-        # Probabilités
-        probas = None
+        # Probabilités brutes
+        probas = [0.0, 0.0, 0.0]
         if hasattr(self.model, 'predict_proba'):
             probas = self.model.predict_proba(X)[0].tolist()
         
+        # --- RÈGLE MÉTIER (SOUPLESSE) ---
+        # Si la note est correcte (> 10), on adoucit le risque
+        note_moyenne = (features.get('notes_controles', 0) + features.get('notes_examens', 10)) / 2
+        
+        final_niveau = raw_niveau
+        final_probas = probas.copy()
+        
+        if note_moyenne >= 10:
+            # On ne peut pas être en risque "Critique" (2) avec une moyenne > 10
+            if final_niveau == 2:
+                final_niveau = 1 # On passe en "Attention" seulement
+            
+            # On booste un peu la probabilité de stabilité si la note est correcte
+            # Pour éviter le 100% de risque affiché au Dashboard
+            if final_probas[0] < 0.3:
+                diff = 0.3 - final_probas[0]
+                final_probas[0] = 0.3
+                # On retire l'excédent de la probabilité critique
+                final_probas[2] = max(0, final_probas[2] - diff)
+        
         return {
-            "niveau_risque": niveau,
+            "niveau_risque": final_niveau,
             "probabilites": {
-                "stable": probas[0] if probas else None,
-                "warning": probas[1] if probas else None,
-                "critical": probas[2] if probas else None
+                "stable": final_probas[0],
+                "warning": final_probas[1],
+                "critical": final_probas[2]
             },
             "facteurs_importants": getattr(self, 'feature_importance', None),
             "feedback_messages": self.generate_feedback(features)

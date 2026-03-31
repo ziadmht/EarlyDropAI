@@ -80,6 +80,9 @@ export const api = {
   getAlertes: () => request<any[]>("/alertes/"),
   sendAlerte: (data: any) => request("/alertes/", { method: "POST", body: JSON.stringify(data) }),
   markAlerteRead: (id: number) => request(`/alertes/${id}`, { method: "PUT", body: JSON.stringify({ est_lu: true }) }),
+  markAlerteTraite: (id: number, traite: boolean) => request(`/alertes/${id}`, { method: "PUT", body: JSON.stringify({ traite }) }),
+  updateAlerteRdv: (id: number, dateRdv: string) => request(`/alertes/${id}`, { method: "PUT", body: JSON.stringify({ date_rdv: dateRdv }) }),
+  deleteAlerte: (id: number) => request(`/alertes/${id}`, { method: "DELETE" }),
 
   // Prédictions
   predict: (data: any) =>

@@ -17,10 +17,15 @@ app = FastAPI(
 # Configuration du Middleware CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex="http://.*", # Autorise toutes les origines HTTP (plus flexible pour le dev)
+    allow_origins=[
+        "http://127.0.0.1:8080",
+        "http://localhost:8080",
+        "http://127.0.0.1:8081",
+        "http://localhost:8081",
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 # Inclusion des routes

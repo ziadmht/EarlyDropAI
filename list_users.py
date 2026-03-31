@@ -1,9 +1,13 @@
 import sqlite3
-conn = sqlite3.connect('backend/earlydrop.db')
-cursor = conn.cursor()
-cursor.execute("SELECT id, email, role FROM users")
-users = cursor.fetchall()
-print("\n--- Utilisateurs dans la base de données ---")
-for user in users:
-    print(f"ID: {user[0]} | Email: {user[1]} | Rôle: {user[2]}")
-conn.close()
+import os
+
+db_path = 'backend/earlydrop.db'
+if not os.path.exists(db_path):
+    print(f"Error: {db_path} not found.")
+else:
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute("SELECT email, full_name, role FROM users LIMIT 10;")
+    users = cursor.fetchall()
+    print("Users found:", users)
+    conn.close()

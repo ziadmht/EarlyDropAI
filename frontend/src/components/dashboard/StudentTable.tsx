@@ -19,7 +19,7 @@ export default function StudentTable({ students }: Props) {
   const handleAlertParent = async (e: React.MouseEvent, s: StudentWithRisk) => {
     e.stopPropagation();
     try {
-      const contact = await api.getParentContact(s.id);
+      const contact = await api.getParentContact(s.id) as any;
       if (contact.parents.length === 0) {
         toast.error("Aucun parent lié à cet étudiant.");
         return;

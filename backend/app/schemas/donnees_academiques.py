@@ -11,3 +11,6 @@ class DonneesAcademiquesBase(BaseModel):
     temps_etude_estime: float = Field(0.0, ge=0)
     semestre: Optional[int] = Field(1, ge=1, le=2)
     module: Optional[str] = None
+
+    class Config:
+        from_attributes = True

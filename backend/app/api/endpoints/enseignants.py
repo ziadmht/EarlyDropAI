@@ -159,6 +159,8 @@ async def obtenir_contact_parent(
         "etudiant": f"{etudiant.nom} {etudiant.prenom}",
         "parents": [
             {
+                "id": p.id,
+                "user_id": p.user_id,
                 "nom_complet": f"{p.nom} {p.prenom}",
                 "email": p.user.email if p.user else "N/A",
                 "telephone": p.telephone

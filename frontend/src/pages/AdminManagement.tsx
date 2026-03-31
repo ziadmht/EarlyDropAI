@@ -28,9 +28,9 @@ export default function AdminManagement() {
   const [linkData, setLinkData] = useState({ parentId: "", etudiantId: "" });
   const [resetData, setResetData] = useState({ userId: 0, newPassword: "", fullName: "" });
 
-  const { data: profs } = useQuery({ queryKey: ["all-profs"], queryFn: () => api.getEnseignants() });
-  const { data: students } = useQuery({ queryKey: ["all-students"], queryFn: () => api.getEtudiants() });
-  const { data: parents } = useQuery({ queryKey: ["all-parents"], queryFn: () => api.getParents() });
+  const { data: profs } = useQuery({ queryKey: ["all-profs"], queryFn: () => api.getEnseignants() as Promise<any[]> });
+  const { data: students } = useQuery({ queryKey: ["all-students"], queryFn: () => api.getEtudiants() as Promise<any[]> });
+  const { data: parents } = useQuery({ queryKey: ["all-parents"], queryFn: () => api.getParents() as Promise<any[]> });
 
   const createProfMutation = useMutation({
     mutationFn: (data: any) => api.createEnseignant(data),

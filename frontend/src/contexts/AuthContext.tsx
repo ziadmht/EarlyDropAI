@@ -3,6 +3,7 @@ import type { UserRole } from "@/types";
 import { api, setToken, clearToken } from "@/lib/api";
 
 interface AuthUser {
+  id: number;
   email: string;
   full_name: string;
   role: UserRole;
@@ -20,8 +21,14 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => {
-    const saved = localStorage.getItem("earlydrop_user");
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem("earlydrop_user");
+      if (!saved) return null;
+      return JSON.parse(saved);
+    } catch (e) {
+      console.error("Auth: error parsing saved user", e);
+      return null;
+    }
   });
   const [loading, setLoading] = useState(false);
 
@@ -30,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const response: any = await api.login(email, password);
       const userData: AuthUser = {
+        id: response.id,
         email: response.email,
         full_name: response.full_name,
         role: response.role,
@@ -38,6 +46,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem("earlydrop_user", JSON.stringify(userData));
       setUser(userData);
       return userData;
+    } catch (err: any) {
+      console.error("Auth: login error", err);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -49,15 +60,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
-  return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout, loading }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  try {
+    return (
+      <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout, loading }}>
+        {children}
+      </AuthContext.Provider>
+    );
+  } catch (error) {
+    console.error("Auth: Provider render error", error);
+    return <div>Une erreur critique d'authentification est survenue.</div>;
+  }
 }
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  if (!ctx) {
+    // Pendant le hot reload, retourner un état par défaut
+    console.warn("useAuth called outside AuthProvider - returning default state");
+    return {
+      user: null,
+      isAuthenticated: false,
+      login: async () => { throw new Error("AuthProvider not available"); },
+      logout: () => {},
+      loading: false
+    };
+  }
   return ctx;
 }

@@ -25,7 +25,7 @@ const StudentDashboard = () => {
 
   const { data: latestPrediction, isLoading: isPredLoading } = useQuery({
     queryKey: ["latest-prediction", student?.id],
-    queryFn: () => api.getLatestPrediction(student!.id),
+    queryFn: () => api.getLatestPrediction(student!.id) as Promise<any>,
     enabled: !!student?.id,
   });
 
@@ -33,10 +33,21 @@ const StudentDashboard = () => {
 
   const fullName = student ? `${student.prenom} ${student.nom}` : user?.full_name;
 
-  const risk = latestPrediction?.niveau_risque ?? 0;
+  const risk = (latestPrediction as any)?.niveau_risque ?? 0;
   const riskColor = risk === 2 ? "bg-red-500" : risk === 1 ? "bg-amber-500" : "bg-green-500";
   const riskText = risk === 2 ? "CRITIQUE" : risk === 1 ? "ATTENTION" : "STABLE";
-  const riskPercent = risk === 0 ? 15 : risk === 1 ? 65 : 95;
+  
+  // Calcul dynamique du pourcentage basé sur les probabilités réelles
+  const calculateDynamicRisk = () => {
+    if (!latestPrediction) return 0;
+    // Le risque est l'inverse de la probabilité d'être stable
+    const probStable = latestPrediction.probabilite_stable ?? 1;
+    const riskScore = (1 - probStable) * 100;
+    // On arrondit et on assure un minimum de 2% pour l'esthétique
+    return Math.max(2, Math.round(riskScore));
+  };
+  
+  const riskPercent = calculateDynamicRisk();
 
   return (
     <div className="container mx-auto p-6 space-y-8 animate-in slide-in-from-bottom-4 duration-700">

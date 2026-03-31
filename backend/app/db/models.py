@@ -161,8 +161,12 @@ class Alerte(Base):
     etudiant_id = Column(Integer, ForeignKey("etudiants.id"), nullable=True)
     titre = Column(String)
     message = Column(String)
-    type_alerte = Column(String)  # "CRITICAL", "RDV", "INFO"
+    type_alerte = Column(String)  # "CRITICAL", "RDV", "INFO", "MESSAGE"
+    date_rdv = Column(DateTime(timezone=True), nullable=True) # Nouveau champ
     est_lu = Column(Integer, default=0)
+    traite = Column(Integer, default=0) # 0: En cours, 1: Terminé
+    expediteur_deleted = Column(Integer, default=0)
+    destinataire_deleted = Column(Integer, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class Recommandation(Base):

@@ -17,8 +17,8 @@ export default function StudentDetail() {
       api.getEtudiant(Number(id)),
       api.getLatestPrediction(Number(id)),
     ])
-      .then(([stu, pred]) => {
-        setStudent({ ...stu, derniere_prediction: pred });
+      .then(([stu, pred]: [any, any]) => {
+        setStudent({ ...stu, derniere_prediction: pred } as StudentWithRisk);
       })
       .catch(err => console.error(err))
       .finally(() => setLoading(false));

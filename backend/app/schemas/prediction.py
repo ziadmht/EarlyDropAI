@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional, Dict, List
+from typing import Optional, Dict, List, Any
 from datetime import datetime
 from .donnees_academiques import DonneesAcademiquesBase
 
@@ -8,7 +8,7 @@ class PredictionBase(BaseModel):
     probabilite_stable: Optional[float] = None
     probabilite_warning: Optional[float] = None
     probabilite_critical: Optional[float] = None
-    facteurs_importants: Optional[Dict[str, float]] = None
+    facteurs_importants: Optional[Dict[str, Any]] = None
     version_modele: Optional[str] = None
     feedback_messages: Optional[List[str]] = None
 
