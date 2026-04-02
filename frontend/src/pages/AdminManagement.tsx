@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Users, GraduationCap, UserPlus, Trash2, Link as LinkIcon, UserCog, Key, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Users, GraduationCap, UserPlus, Trash2, Link as LinkIcon, UserCog, Key, AlertTriangle, ShieldCheck, Mail, Phone } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 export default function AdminManagement() {
@@ -234,7 +234,7 @@ export default function AdminManagement() {
                   </p>
                   <div className="flex flex-col gap-1 text-[11px] font-bold text-slate-400 mb-6">
                     <span className="flex items-center gap-2"><Mail className="h-3 w-3" /> {p.email || "N/A"}</span>
-                    <span className="flex items-center gap-2"><LinkIcon className="h-3 w-3" /> {p.telephone || "N/A"}</span>
+                    <span className="flex items-center gap-2"><Phone className="h-3 w-3" /> {p.telephone || "N/A"}</span>
                   </div>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" className="flex-1 rounded-xl font-black text-[10px] uppercase h-10" onClick={() => openResetModal(p)}>Réinitialiser</Button>
