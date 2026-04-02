@@ -51,6 +51,7 @@ async def lire_mes_alertes(
             "titre": alerte.titre,
             "message": alerte.message,
             "type_alerte": alerte.type_alerte,
+            "date_rdv": alerte.date_rdv,
             "etudiant_id": alerte.etudiant_id,
             "destinataire_id": alerte.destinataire_id,
             "expediteur_id": alerte.expediteur_id,
@@ -155,6 +156,7 @@ async def envoyer_alerte(
         "titre": db_alerte.titre,
         "message": db_alerte.message,
         "type_alerte": db_alerte.type_alerte,
+        "date_rdv": db_alerte.date_rdv,
         "etudiant_id": db_alerte.etudiant_id,
         "destinataire_id": db_alerte.destinataire_id,
         "expediteur_id": db_alerte.expediteur_id,
@@ -177,35 +179,42 @@ async def mettre_a_jour_alerte(
     if not db_alerte:
         raise HTTPException(404, "Alerte non trouvée")
     
-    # Seul le destinataire peut marquer comme lu
+    # Permission de base : être l'expéditeur ou le destinataire (ou admin)
+    is_sender = db_alerte.expediteur_id == current_user.id
+    is_receiver = db_alerte.destinataire_id == current_user.id
+    
+    if not is_sender and not is_receiver and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Permission refusée")
+
+    # Mises à jour simples
     if update.est_lu is not None:
-        if db_alerte.destinataire_id == current_user.id:
-            db_alerte.est_lu = 1 if update.est_lu else 0
+        db_alerte.est_lu = 1 if update.est_lu else 0
     
-    # L'expéditeur ou le destinataire peut marquer comme traité
     if update.traite is not None:
-        if current_user.id in [db_alerte.expediteur_id, db_alerte.destinataire_id]:
-            db_alerte.traite = 1 if update.traite else 0
+        db_alerte.traite = 1 if update.traite else 0
     
-    # Le destinataire (prof) peut définir la date de RDV (pour les alertes RDV qu'il a reçues)
+    # Mises à jour spéciales RDV
     if update.date_rdv is not None:
-        if db_alerte.destinataire_id == current_user.id and db_alerte.type_alerte == "RDV":
+        # Seul le destinataire du RDV original peut fixer la date
+        if is_receiver or current_user.role == "admin":
             db_alerte.date_rdv = update.date_rdv
+            db_alerte.traite = 1
             
-            # Créer une nouvelle alerte pour le parent avec la date de RDV
-            parent_alerte = DBAlerte(
-                expediteur_id=current_user.id,  # Le prof
-                destinataire_id=db_alerte.expediteur_id,  # Le parent (expéditeur original)
+            # Créer une notification de confirmation pour l'autre partie
+            dest_id = db_alerte.expediteur_id if is_receiver else db_alerte.destinataire_id
+            
+            confirm_alerte = DBAlerte(
+                expediteur_id=current_user.id,
+                destinataire_id=dest_id,
                 etudiant_id=db_alerte.etudiant_id,
                 titre=f"RDV confirmé - {db_alerte.titre}",
-                message=f"Votre demande de rendez-vous a été acceptée. Rendez-vous prévu le {update.date_rdv.strftime('%d/%m/%Y à %H:%M')}.",
+                message=f"Le rendez-vous a été planifié le {update.date_rdv.strftime('%d/%m/%Y à %H:%M')}.",
                 type_alerte="RDV",
                 date_rdv=update.date_rdv,
                 est_lu=0,
                 traite=0
             )
-            db.add(parent_alerte)
-            db.commit()
+            db.add(confirm_alerte)
             
     db.commit()
     db.refresh(db_alerte)
@@ -217,6 +226,7 @@ async def mettre_a_jour_alerte(
         "titre": db_alerte.titre,
         "message": db_alerte.message,
         "type_alerte": db_alerte.type_alerte,
+        "date_rdv": db_alerte.date_rdv,
         "etudiant_id": db_alerte.etudiant_id,
         "destinataire_id": db_alerte.destinataire_id,
         "expediteur_id": db_alerte.expediteur_id,

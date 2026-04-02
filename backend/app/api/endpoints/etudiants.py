@@ -161,18 +161,19 @@ async def supprimer_etudiant(
     parents = list(etudiant.parents)
     user_to_delete = etudiant.user
     
-    # Supprimer l'étudiant (les cascades s'occupent des données académiques et prédictions)
+    # Supprimer l'étudiant
     db.delete(etudiant)
     if user_to_delete:
         db.delete(user_to_delete)
     
-    db.flush() # Appliquer la suppression pour vérifier le nombre d'enfants restants
+    db.flush() # Appliquer la suppression
     
     # Vérifier pour chaque parent s'il lui reste des enfants
+    from ...db.models import parent_etudiant
     for parent in parents:
-        # Rafraîchir le parent pour voir ses enfants restants
-        db.refresh(parent)
-        if len(parent.enfants) == 0:
+        # Compter explicitement les enfants restants
+        count = db.query(parent_etudiant).filter(parent_etudiant.c.parent_id == parent.id).count()
+        if count == 0:
             # Plus d'enfants, on supprime le parent et son utilisateur
             parent_user = parent.user
             db.delete(parent)

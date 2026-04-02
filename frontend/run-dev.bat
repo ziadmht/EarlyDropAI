@@ -1,4 +1,4 @@
 @echo off
-cd /d c:\EarlyDropAI-master\frontend
+cd /d %~dp0
 call npm run dev
 pause

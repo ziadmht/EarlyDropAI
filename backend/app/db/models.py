@@ -87,6 +87,8 @@ class Etudiant(Base):
     enseignants = relationship("Enseignant", secondary=enseignant_etudiant, back_populates="etudiants")
     donnees_academiques = relationship("DonneesAcademiques", back_populates="etudiant", cascade="all, delete-orphan", order_by="desc(DonneesAcademiques.id)")
     predictions = relationship("Prediction", back_populates="etudiant", cascade="all, delete-orphan", order_by="desc(Prediction.date_prediction)")
+    alertes = relationship("Alerte", cascade="all, delete-orphan")
+    recommandations = relationship("Recommandation", cascade="all, delete-orphan")
 
     @property
     def derniere_prediction(self):
@@ -100,7 +102,7 @@ class DonneesAcademiques(Base):
     __tablename__ = "donnees_academiques"
     
     id = Column(Integer, primary_key=True, index=True)
-    etudiant_id = Column(Integer, ForeignKey("etudiants.id"), nullable=False)
+    etudiant_id = Column(Integer, ForeignKey("etudiants.id", ondelete="CASCADE"), nullable=False)
     date_saisie = Column(DateTime(timezone=True), server_default=func.now())
     semestre = Column(Integer, nullable=False)  # 1 ou 2
     
@@ -120,8 +122,8 @@ class Prediction(Base):
     __tablename__ = "predictions"
     
     id = Column(Integer, primary_key=True, index=True)
-    etudiant_id = Column(Integer, ForeignKey("etudiants.id"), nullable=False)
-    donnees_academiques_id = Column(Integer, ForeignKey("donnees_academiques.id"), nullable=True)
+    etudiant_id = Column(Integer, ForeignKey("etudiants.id", ondelete="CASCADE"), nullable=False)
+    donnees_academiques_id = Column(Integer, ForeignKey("donnees_academiques.id", ondelete="SET NULL"), nullable=True)
     date_prediction = Column(DateTime(timezone=True), server_default=func.now())
     
     # 👇 NOUVEAU CHAMP AJOUTÉ (conforme au cahier des charges)
@@ -156,9 +158,9 @@ class Alerte(Base):
     __tablename__ = "alertes"
     
     id = Column(Integer, primary_key=True, index=True)
-    expediteur_id = Column(Integer, ForeignKey("users.id"))
-    destinataire_id = Column(Integer, ForeignKey("users.id"))
-    etudiant_id = Column(Integer, ForeignKey("etudiants.id"), nullable=True)
+    expediteur_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"))
+    destinataire_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"))
+    etudiant_id = Column(Integer, ForeignKey("etudiants.id", ondelete="CASCADE"), nullable=True)
     titre = Column(String)
     message = Column(String)
     type_alerte = Column(String)  # "CRITICAL", "RDV", "INFO", "MESSAGE"
@@ -173,8 +175,8 @@ class Recommandation(Base):
     __tablename__ = "recommandations"
     
     id = Column(Integer, primary_key=True, index=True)
-    etudiant_id = Column(Integer, ForeignKey("etudiants.id"), nullable=False)
-    prediction_id = Column(Integer, ForeignKey("predictions.id"), nullable=False)
+    etudiant_id = Column(Integer, ForeignKey("etudiants.id", ondelete="CASCADE"), nullable=False)
+    prediction_id = Column(Integer, ForeignKey("predictions.id", ondelete="CASCADE"), nullable=False)
     titre = Column(String, nullable=False)
     description = Column(String, nullable=False)
     type_recommandation = Column(String, nullable=False)  # "tutorat", "rattrapage", "entretien"
